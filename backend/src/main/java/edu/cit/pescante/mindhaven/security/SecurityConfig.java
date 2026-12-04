@@ -50,6 +50,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/v1/health").permitAll()
+                        .requestMatchers("/api/v1/ws").permitAll()
                         .requestMatchers(
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
@@ -60,7 +61,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/reset-password/validate"
                         ).permitAll()
                         .requestMatchers("/api/v1/auth/me", "/api/v1/auth/change-password").authenticated()
-                        .requestMatchers("/api/v1/profile/**").authenticated()
+                        .requestMatchers("/api/v1/profile/**", "/api/v1/rooms/**").authenticated()
                         .requestMatchers("/api/v1/student/**").hasRole("STUDENT")
                         .requestMatchers("/api/v1/counselor/**").hasRole("COUNSELOR")
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

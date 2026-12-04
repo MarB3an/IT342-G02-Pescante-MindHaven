@@ -1,8 +1,13 @@
 package edu.cit.pescante.mindhaven.dashboard;
 
+import edu.cit.pescante.mindhaven.chat.ChatMessageRepository;
 import edu.cit.pescante.mindhaven.common.ApiException;
 import edu.cit.pescante.mindhaven.security.AuthenticatedUser;
 import edu.cit.pescante.mindhaven.security.EmailHashService;
+import edu.cit.pescante.mindhaven.triage.CrisisIncidentRepository;
+import edu.cit.pescante.mindhaven.triage.IncidentStatus;
+import edu.cit.pescante.mindhaven.triage.SmsAlertLog;
+import edu.cit.pescante.mindhaven.triage.SmsAlertLogRepository;
 import edu.cit.pescante.mindhaven.user.AuditLog;
 import edu.cit.pescante.mindhaven.user.AuditLogRepository;
 import edu.cit.pescante.mindhaven.user.AuditLogService;
@@ -45,6 +50,9 @@ public class AdminDashboardController {
     private final TopicRoomRepository topicRoomRepository;
     private final AuditLogRepository auditLogRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final ChatMessageRepository chatMessageRepository;
+    private final CrisisIncidentRepository crisisIncidentRepository;
+    private final SmsAlertLogRepository smsAlertLogRepository;
     private final EmailHashService emailHashService;
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
@@ -55,6 +63,9 @@ public class AdminDashboardController {
             TopicRoomRepository topicRoomRepository,
             AuditLogRepository auditLogRepository,
             RefreshTokenRepository refreshTokenRepository,
+            ChatMessageRepository chatMessageRepository,
+            CrisisIncidentRepository crisisIncidentRepository,
+            SmsAlertLogRepository smsAlertLogRepository,
             EmailHashService emailHashService,
             PasswordEncoder passwordEncoder,
             AuditLogService auditLogService
@@ -64,6 +75,9 @@ public class AdminDashboardController {
         this.topicRoomRepository = topicRoomRepository;
         this.auditLogRepository = auditLogRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.chatMessageRepository = chatMessageRepository;
+        this.crisisIncidentRepository = crisisIncidentRepository;
+        this.smsAlertLogRepository = smsAlertLogRepository;
         this.emailHashService = emailHashService;
         this.passwordEncoder = passwordEncoder;
         this.auditLogService = auditLogService;
@@ -72,12 +86,19 @@ public class AdminDashboardController {
     @GetMapping("/dashboard")
     @Transactional(readOnly = true)
     public ResponseEntity<Map<String, Object>> getDashboard() {
+        List<IncidentStatus> activeStatuses = List.of(
+                IncidentStatus.OPEN, IncidentStatus.ACKNOWLEDGED, IncidentStatus.IN_PROGRESS
+        );
+
         Map<String, Object> metrics = new LinkedHashMap<>();
         metrics.put("totalStudents", studentAccountRepository.count());
         metrics.put("totalCounselors", staffUserRepository.countByRole(Role.ROLE_COUNSELOR));
         metrics.put("onCallCounselors", staffUserRepository.countByRoleAndOnCallTrueAndActiveTrue(Role.ROLE_COUNSELOR));
         metrics.put("totalAdmins", staffUserRepository.countByRole(Role.ROLE_ADMIN));
         metrics.put("activeTopicRooms", topicRoomRepository.countByActiveTrue());
+        metrics.put("totalChatMessages", chatMessageRepository.countByRemovedFalse());
+        metrics.put("openCrisisIncidents", crisisIncidentRepository.countByStatusIn(activeStatuses));
+        metrics.put("resolvedCrisisIncidents", crisisIncidentRepository.countByStatus(IncidentStatus.RESOLVED));
 
         List<Map<String, Object>> staff = staffUserRepository.findAllByOrderByCreatedAtDesc().stream()
                 .map(this::toStaffView)
@@ -91,11 +112,16 @@ public class AdminDashboardController {
                 .map(this::toAuditView)
                 .toList();
 
+        List<Map<String, Object>> smsAlerts = smsAlertLogRepository.findTop30ByOrderByCreatedAtDesc().stream()
+                .map(this::toSmsAlertView)
+                .toList();
+
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("metrics", metrics);
         payload.put("staffUsers", staff);
         payload.put("topicRooms", rooms);
         payload.put("auditLogs", logs);
+        payload.put("smsAlertLogs", smsAlerts);
         return ResponseEntity.ok(payload);
     }
 
@@ -270,6 +296,18 @@ public class AdminDashboardController {
         map.put("action", log.getAction());
         map.put("details", log.getDetails());
         map.put("createdAt", log.getCreatedAt());
+        return map;
+    }
+
+    private Map<String, Object> toSmsAlertView(SmsAlertLog alert) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("alertId", alert.getAlertId());
+        map.put("incidentId", alert.getIncidentId());
+        map.put("counselorName", alert.getCounselorName());
+        map.put("recipientMobile", alert.getRecipientMobile());
+        map.put("deliveryStatus", alert.getDeliveryStatus());
+        map.put("providerReference", alert.getProviderReference());
+        map.put("createdAt", alert.getCreatedAt());
         return map;
     }
 }

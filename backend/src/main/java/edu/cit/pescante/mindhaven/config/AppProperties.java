@@ -11,6 +11,8 @@ public class AppProperties {
     private Security security = new Security();
     private Cors cors = new Cors();
     private Bootstrap bootstrap = new Bootstrap();
+    private Triage triage = new Triage();
+    private Sms sms = new Sms();
 
     public Security getSecurity() {
         return security;
@@ -34,6 +36,22 @@ public class AppProperties {
 
     public void setBootstrap(Bootstrap bootstrap) {
         this.bootstrap = bootstrap;
+    }
+
+    public Triage getTriage() {
+        return triage;
+    }
+
+    public void setTriage(Triage triage) {
+        this.triage = triage;
+    }
+
+    public Sms getSms() {
+        return sms;
+    }
+
+    public void setSms(Sms sms) {
+        this.sms = sms;
     }
 
     public static class Security {
@@ -189,6 +207,57 @@ public class AppProperties {
 
         public void setAdminFullName(String adminFullName) {
             this.adminFullName = adminFullName;
+        }
+    }
+
+    public static class Triage {
+        private String geminiApiKey = "";
+        private String geminiModel = "gemini-2.0-flash";
+
+        public String getGeminiApiKey() {
+            return geminiApiKey;
+        }
+
+        public void setGeminiApiKey(String geminiApiKey) {
+            this.geminiApiKey = geminiApiKey;
+        }
+
+        public String getGeminiModel() {
+            return geminiModel;
+        }
+
+        public void setGeminiModel(String geminiModel) {
+            this.geminiModel = geminiModel;
+        }
+    }
+
+    public static class Sms {
+        private String twilioAccountSid = "";
+        private String twilioAuthToken = "";
+        private String twilioFromNumber = "";
+
+        public String getTwilioAccountSid() {
+            return twilioAccountSid;
+        }
+
+        public void setTwilioAccountSid(String twilioAccountSid) {
+            this.twilioAccountSid = twilioAccountSid;
+        }
+
+        public String getTwilioAuthToken() {
+            return twilioAuthToken;
+        }
+
+        public void setTwilioAuthToken(String twilioAuthToken) {
+            this.twilioAuthToken = twilioAuthToken;
+        }
+
+        public String getTwilioFromNumber() {
+            return twilioFromNumber;
+        }
+
+        public void setTwilioFromNumber(String twilioFromNumber) {
+            this.twilioFromNumber = twilioFromNumber;
         }
     }
 }
