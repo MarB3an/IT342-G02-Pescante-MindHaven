@@ -2,8 +2,12 @@ package edu.cit.pescante.mindhaven.dashboard;
 
 import edu.cit.pescante.mindhaven.auth.AuthService;
 import edu.cit.pescante.mindhaven.auth.UserInfoResponse;
+import edu.cit.pescante.mindhaven.chat.ChatMessageRepository;
 import edu.cit.pescante.mindhaven.common.ApiException;
 import edu.cit.pescante.mindhaven.security.AuthenticatedUser;
+import edu.cit.pescante.mindhaven.triage.CrisisIncidentRepository;
+import edu.cit.pescante.mindhaven.triage.IncidentStatus;
+import edu.cit.pescante.mindhaven.triage.RiskLevel;
 import edu.cit.pescante.mindhaven.user.AuditLogService;
 import edu.cit.pescante.mindhaven.user.Role;
 import edu.cit.pescante.mindhaven.user.StaffUser;
@@ -35,17 +39,23 @@ public class CounselorDashboardController {
     private final StaffUserRepository staffUserRepository;
     private final StudentAccountRepository studentAccountRepository;
     private final TopicRoomRepository topicRoomRepository;
+    private final CrisisIncidentRepository crisisIncidentRepository;
+    private final ChatMessageRepository chatMessageRepository;
     private final AuditLogService auditLogService;
 
     public CounselorDashboardController(
             StaffUserRepository staffUserRepository,
             StudentAccountRepository studentAccountRepository,
             TopicRoomRepository topicRoomRepository,
+            CrisisIncidentRepository crisisIncidentRepository,
+            ChatMessageRepository chatMessageRepository,
             AuditLogService auditLogService
     ) {
         this.staffUserRepository = staffUserRepository;
         this.studentAccountRepository = studentAccountRepository;
         this.topicRoomRepository = topicRoomRepository;
+        this.crisisIncidentRepository = crisisIncidentRepository;
+        this.chatMessageRepository = chatMessageRepository;
         this.auditLogService = auditLogService;
     }
 
@@ -59,11 +69,17 @@ public class CounselorDashboardController {
                 .map(this::toRoomView)
                 .toList();
 
+        List<IncidentStatus> activeStatuses = List.of(
+                IncidentStatus.OPEN, IncidentStatus.ACKNOWLEDGED, IncidentStatus.IN_PROGRESS
+        );
+
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("activeStudents", studentAccountRepository.countByActiveTrue());
         summary.put("onCallCounselors", staffUserRepository.countByRoleAndOnCallTrueAndActiveTrue(Role.ROLE_COUNSELOR));
         summary.put("activeTopicRooms", rooms.size());
-        summary.put("openCrisisIncidents", 0);
+        summary.put("openCrisisIncidents", crisisIncidentRepository.countByStatusIn(activeStatuses));
+        summary.put("acuteCrisisIncidents", crisisIncidentRepository.countBySeverityAndStatusIn(RiskLevel.ACUTE_RED, activeStatuses));
+        summary.put("resolvedCrisisIncidents", crisisIncidentRepository.countByStatus(IncidentStatus.RESOLVED));
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("counselor", AuthService.toStaffUserInfo(counselor));
@@ -104,6 +120,7 @@ public class CounselorDashboardController {
         map.put("roomName", room.getRoomName());
         map.put("categorySlug", room.getCategorySlug());
         map.put("description", room.getDescription());
+        map.put("messageCount", chatMessageRepository.countByRoomIdAndRemovedFalse(room.getRoomId()));
         return map;
     }
 }

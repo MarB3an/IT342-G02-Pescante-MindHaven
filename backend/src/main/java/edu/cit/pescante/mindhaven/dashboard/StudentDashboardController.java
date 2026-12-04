@@ -2,6 +2,7 @@ package edu.cit.pescante.mindhaven.dashboard;
 
 import edu.cit.pescante.mindhaven.auth.AuthService;
 import edu.cit.pescante.mindhaven.auth.UserInfoResponse;
+import edu.cit.pescante.mindhaven.chat.ChatMessageRepository;
 import edu.cit.pescante.mindhaven.common.ApiException;
 import edu.cit.pescante.mindhaven.security.AuthenticatedUser;
 import edu.cit.pescante.mindhaven.user.AuditLogService;
@@ -36,17 +37,20 @@ public class StudentDashboardController {
 
     private final StudentProfileRepository studentProfileRepository;
     private final TopicRoomRepository topicRoomRepository;
+    private final ChatMessageRepository chatMessageRepository;
     private final PseudonymGenerator pseudonymGenerator;
     private final AuditLogService auditLogService;
 
     public StudentDashboardController(
             StudentProfileRepository studentProfileRepository,
             TopicRoomRepository topicRoomRepository,
+            ChatMessageRepository chatMessageRepository,
             PseudonymGenerator pseudonymGenerator,
             AuditLogService auditLogService
     ) {
         this.studentProfileRepository = studentProfileRepository;
         this.topicRoomRepository = topicRoomRepository;
+        this.chatMessageRepository = chatMessageRepository;
         this.pseudonymGenerator = pseudonymGenerator;
         this.auditLogService = auditLogService;
     }
@@ -146,6 +150,7 @@ public class StudentDashboardController {
         map.put("categorySlug", room.getCategorySlug());
         map.put("description", room.getDescription());
         map.put("active", room.isActive());
+        map.put("messageCount", chatMessageRepository.countByRoomIdAndRemovedFalse(room.getRoomId()));
         return map;
     }
 }

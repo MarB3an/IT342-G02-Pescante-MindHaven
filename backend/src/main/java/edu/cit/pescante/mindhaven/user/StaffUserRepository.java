@@ -12,4 +12,5 @@ public interface StaffUserRepository extends JpaRepository<StaffUser, UUID> {
     List<StaffUser> findAllByOrderByCreatedAtDesc();
     long countByRole(Role role);
     long countByRoleAndOnCallTrueAndActiveTrue(Role role);
+    List<StaffUser> findAllByRoleAndOnCallTrueAndActiveTrue(Role role);
 }
