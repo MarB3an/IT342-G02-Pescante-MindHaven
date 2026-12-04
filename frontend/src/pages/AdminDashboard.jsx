@@ -143,6 +143,7 @@ export default function AdminDashboard() {
   const navItems = [
     { id: 'staff', label: 'Staff & Counselors', badge: data?.staffUsers?.length ?? 0 },
     { id: 'rooms', label: 'Topic Rooms', badge: data?.topicRooms?.length ?? 0 },
+    { id: 'escalations', label: 'SMS Escalations', badge: data?.smsAlertLogs?.length ?? 0 },
     { id: 'audit', label: 'Audit Logs', badge: data?.auditLogs?.length ?? 0 },
     { id: 'profile', label: 'Profile & Security' },
   ];
@@ -177,6 +178,14 @@ export default function AdminDashboard() {
             <div className="stat-card">
               <div className="stat-label">Active Topic Rooms</div>
               <div className="stat-value">{data.metrics.activeTopicRooms}</div>
+              <div className="field-hint">{data.metrics.totalChatMessages ?? 0} peer messages</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Crisis Incidents</div>
+              <div className="stat-value">{data.metrics.openCrisisIncidents ?? 0}</div>
+              <div className="field-hint">
+                Open ({data.metrics.resolvedCrisisIncidents ?? 0} resolved)
+              </div>
             </div>
           </div>
 
@@ -438,6 +447,60 @@ export default function AdminDashboard() {
                   </table>
                 </div>
               </div>
+            </div>
+          )}
+
+          {activeTab === 'escalations' && (
+            <div className="card">
+              <h3>On-Call Acute SMS Escalation Logs (FR-027 – FR-030)</h3>
+              <p className="card-subtitle">
+                Audit trail of automated emergency SMS alerts triggered by Acute/Red crisis
+                incidents.
+              </p>
+              {(data.smsAlertLogs || []).length === 0 ? (
+                <div className="alert alert-info" style={{ marginBottom: 0 }}>
+                  No acute SMS escalation alerts have been triggered yet.
+                </div>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Time</th>
+                        <th>Counselor</th>
+                        <th>Mobile</th>
+                        <th>Status</th>
+                        <th>Reference</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.smsAlertLogs.map((alert) => (
+                        <tr key={alert.alertId}>
+                          <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                            {new Date(alert.createdAt).toLocaleString()}
+                          </td>
+                          <td>{alert.counselorName}</td>
+                          <td>{alert.recipientMobile}</td>
+                          <td>
+                            <span
+                              className={`badge ${
+                                alert.deliveryStatus === 'NO_ON_CALL_RECIPIENT'
+                                  ? 'badge-warning'
+                                  : 'badge-success'
+                              }`}
+                            >
+                              {alert.deliveryStatus}
+                            </span>
+                          </td>
+                          <td style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                            {alert.providerReference || '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
 

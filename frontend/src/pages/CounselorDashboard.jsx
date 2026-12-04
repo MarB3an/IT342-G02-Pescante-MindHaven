@@ -4,8 +4,10 @@ import { extractErrorMessage } from '../api/axiosClient';
 import { useAuth } from '../hooks/useAuth';
 import AppLayout from '../components/AppLayout';
 import ChangePasswordCard from '../components/ChangePasswordCard';
+import CounselorTriageQueue from '../components/CounselorTriageQueue';
 import FormInput from '../components/FormInput';
 import StaffProfileCard from '../components/StaffProfileCard';
+import TopicChatroom from '../components/TopicChatroom';
 
 export default function CounselorDashboard() {
   const { updateUserState } = useAuth();
@@ -70,9 +72,9 @@ export default function CounselorDashboard() {
   }
 
   const navItems = [
-    { id: 'overview', label: 'Triage Overview' },
+    { id: 'overview', label: 'Crisis Triage Queue', badge: data?.summary?.openCrisisIncidents ?? 0 },
+    { id: 'rooms', label: 'Live Monitored Rooms', badge: data?.topicRooms?.length ?? 0 },
     { id: 'availability', label: 'On-Call Roster' },
-    { id: 'rooms', label: 'Monitored Rooms', badge: data?.topicRooms?.length ?? 0 },
     { id: 'profile', label: 'Profile & Security' },
   ];
 
@@ -91,18 +93,29 @@ export default function CounselorDashboard() {
         <>
           <div className="stats-grid">
             <div className="stat-card">
-              <div className="stat-label">Registered Students</div>
-              <div className="stat-value">{data.summary.activeStudents}</div>
-              <div className="field-hint">Pseudonymous accounts</div>
+              <div className="stat-label">Open Crisis Incidents</div>
+              <div
+                className="stat-value"
+                style={{
+                  color:
+                    (data.summary.openCrisisIncidents || 0) > 0 ? 'var(--danger)' : 'var(--success)',
+                }}
+              >
+                {data.summary.openCrisisIncidents ?? 0}
+              </div>
+              <div className="field-hint">
+                {data.summary.acuteCrisisIncidents ?? 0} Acute/Red active
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Resolved Cases</div>
+              <div className="stat-value">{data.summary.resolvedCrisisIncidents ?? 0}</div>
+              <div className="field-hint">Documented interventions</div>
             </div>
             <div className="stat-card">
               <div className="stat-label">On-Call Counselors</div>
               <div className="stat-value">{data.summary.onCallCounselors}</div>
-              <div className="field-hint">Active SMS alert recipients</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">Active Topic Rooms</div>
-              <div className="stat-value">{data.summary.activeTopicRooms}</div>
+              <div className="field-hint">{data.summary.activeStudents} active students</div>
             </div>
             <div className="stat-card">
               <div className="stat-label">Your Duty Status</div>
@@ -114,17 +127,7 @@ export default function CounselorDashboard() {
             </div>
           </div>
 
-          <div className="card">
-            <h3>Crisis Triage Queue (SRS Feature 6)</h3>
-            <p className="card-subtitle">
-              Real-time AI-flagged Moderate/Amber and Acute/Red crisis incidents will stream here
-              once the chat and Gemini triage engine are connected in later increments.
-            </p>
-            <div className="alert alert-info" style={{ marginBottom: 0 }}>
-              No open crisis incidents at this time. Your counselor account is authenticated with{' '}
-              <strong>ROLE_COUNSELOR</strong> and isolated from Student and Admin endpoints.
-            </div>
-          </div>
+          <CounselorTriageQueue onSummaryChanged={loadDashboard} />
         </>
       )}
 
@@ -172,23 +175,7 @@ export default function CounselorDashboard() {
         </div>
       )}
 
-      {!loading && data && activeTab === 'rooms' && (
-        <div className="card">
-          <h3>Monitored Campus Peer Chatrooms</h3>
-          <p className="card-subtitle">
-            Active topic spaces currently configured for student peer discussions.
-          </p>
-          <div className="rooms-grid">
-            {data.topicRooms.map((room) => (
-              <div key={room.roomId} className="room-card">
-                <h4>{room.roomName}</h4>
-                <p>{room.description}</p>
-                <span className="badge badge-primary">{room.categorySlug}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {!loading && data && activeTab === 'rooms' && <TopicChatroom />}
 
       {!loading && data && activeTab === 'profile' && (
         <div className="two-col">

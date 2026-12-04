@@ -8,11 +8,15 @@ import AppLayout from '../components/AppLayout';
 import CalmToolkitPreview from '../components/CalmToolkitPreview';
 import ChangePasswordCard from '../components/ChangePasswordCard';
 import FormInput from '../components/FormInput';
+import MoodCheckInPanel from '../components/MoodCheckInPanel';
+import StudentCheckInsPanel from '../components/StudentCheckInsPanel';
+import TopicChatroom from '../components/TopicChatroom';
 
 export default function StudentDashboard() {
   const { updateUserState } = useAuth();
 
   const [activeTab, setActiveTab] = useState('overview');
+  const [selectedRoomId, setSelectedRoomId] = useState(null);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -82,9 +86,11 @@ export default function StudentDashboard() {
 
   const navItems = [
     { id: 'overview', label: 'Overview' },
-    { id: 'profile', label: 'Profile & Security' },
-    { id: 'rooms', label: 'Topic Rooms', badge: data?.activeTopicRooms?.length ?? 0 },
+    { id: 'rooms', label: 'Live Topic Rooms', badge: data?.activeTopicRooms?.length ?? 0 },
+    { id: 'checkins', label: 'Counselor Check-Ins' },
+    { id: 'mood', label: 'Mood Check-In' },
     { id: 'toolkit', label: 'Calm Toolkit' },
+    { id: 'profile', label: 'Profile & Security' },
   ];
 
   const profile = data?.profile;
@@ -120,29 +126,41 @@ export default function StudentDashboard() {
             <div className="stat-card">
               <div className="stat-label">Active Topic Rooms</div>
               <div className="stat-value">{data.activeTopicRooms.length}</div>
-              <div className="field-hint">Live chat launching in Increment 2</div>
+              <div className="field-hint">Real-time WebSocket peer chat active</div>
             </div>
           </div>
 
           <div className="card">
             <h3>Calm Space Quick Access</h3>
             <p className="card-subtitle">
-              Take a moment to ground yourself anytime (SRS Feature 4 preview).
+              Take a moment to ground yourself anytime (SRS Feature 4).
             </p>
             <CalmToolkitPreview />
           </div>
 
           <div className="card">
-            <h3>Available Support Topic Categories</h3>
+            <h3>Available Peer Support Topic Chatrooms</h3>
             <p className="card-subtitle">
-              Loaded directly from the MindHaven database (managed by System Administrators).
+              Join any active room anonymously. Messages are protected by real-time crisis triage.
             </p>
             <div className="rooms-grid">
               {data.activeTopicRooms.map((room) => (
                 <div key={room.roomId} className="room-card">
-                  <h4>{room.roomName}</h4>
-                  <p>{room.description}</p>
-                  <span className="badge badge-primary">WebSocket Chat · Increment 2</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                    <h4 style={{ margin: 0 }}>{room.roomName}</h4>
+                    <span className="badge badge-neutral">{room.messageCount ?? 0} msgs</span>
+                  </div>
+                  <p style={{ marginTop: '0.4rem' }}>{room.description}</p>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      setSelectedRoomId(room.roomId);
+                      setActiveTab('rooms');
+                    }}
+                  >
+                    Enter Live Room →
+                  </button>
                 </div>
               ))}
             </div>
@@ -229,22 +247,20 @@ export default function StudentDashboard() {
       )}
 
       {!loading && data && activeTab === 'rooms' && (
-        <div className="card">
-          <h3>Topic-Based Peer Chatrooms Directory</h3>
-          <p className="card-subtitle">
-            Real-time STOMP WebSocket messaging will connect directly into these database-managed
-            rooms in Increment 2.
-          </p>
-          <div className="rooms-grid">
-            {data.activeTopicRooms.map((room) => (
-              <div key={room.roomId} className="room-card">
-                <h4>{room.roomName}</h4>
-                <p>{room.description}</p>
-                <span className="badge badge-success">Active Room</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <TopicChatroom
+          initialRoomId={selectedRoomId}
+          onOpenToolkit={() => setActiveTab('toolkit')}
+          onOpenCheckIns={() => setActiveTab('checkins')}
+        />
+      )}
+
+      {!loading && data && activeTab === 'checkins' && <StudentCheckInsPanel />}
+
+      {!loading && data && activeTab === 'mood' && (
+        <MoodCheckInPanel
+          onOpenToolkit={() => setActiveTab('toolkit')}
+          onOpenRooms={() => setActiveTab('rooms')}
+        />
       )}
 
       {!loading && data && activeTab === 'toolkit' && (
