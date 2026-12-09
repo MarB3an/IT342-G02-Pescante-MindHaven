@@ -168,7 +168,7 @@ public class AdminDashboardController {
     public ResponseEntity<Map<String, Object>> updateStaffStatus(
             @AuthenticationPrincipal AuthenticatedUser currentUser,
             @PathVariable UUID staffId,
-            @RequestBody UpdateStaffStatusRequest request
+            @Valid @RequestBody UpdateStaffStatusRequest request
     ) {
         StaffUser staff = staffUserRepository.findById(staffId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Staff user not found."));

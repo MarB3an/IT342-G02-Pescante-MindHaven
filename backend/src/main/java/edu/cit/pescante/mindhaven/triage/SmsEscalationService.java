@@ -29,7 +29,6 @@ public class SmsEscalationService {
     private final SmsAlertLogRepository smsAlertLogRepository;
     private final AuditLogService auditLogService;
     private final AppProperties appProperties;
-    private final HttpClient httpClient;
 
     public SmsEscalationService(
             StaffUserRepository staffUserRepository,
@@ -41,9 +40,6 @@ public class SmsEscalationService {
         this.smsAlertLogRepository = smsAlertLogRepository;
         this.auditLogService = auditLogService;
         this.appProperties = appProperties;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
-                .build();
     }
 
     public int escalateAcuteIncident(CrisisIncident incident) {
@@ -99,7 +95,15 @@ public class SmsEscalationService {
                     alert.setProviderReference(ref);
                     dispatchedCount++;
                 } else {
-                    alert.setDeliveryStatus("TWILIO_FAILED");
+                    alert.setDeliveryStatus("TWILIO_FAILED_FALLBACK");
+                    alert.setProviderReference("FALLBACK-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
+                    auditLogService.record(
+                            "SYSTEM",
+                            "SmsEscalationService",
+                            "CRISIS_SMS_PROVIDER_ERROR",
+                            "Twilio SMS dispatch failed for counselor " + counselor.getFullName()
+                                    + " on incident " + incident.getIncidentId() + "; incident preserved in live triage queue."
+                    );
                 }
             } else {
                 alert.setDeliveryStatus("DISPATCHED_LOCAL_LOG");
@@ -124,6 +128,13 @@ public class SmsEscalationService {
 
     private String sendViaTwilio(String sid, String token, String from, String to, String body) {
         try {
+            long connectMs = Math.max(500, appProperties.getSms().getConnectTimeoutMs());
+            long readMs = Math.max(500, appProperties.getSms().getReadTimeoutMs());
+            HttpClient client = HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofMillis(connectMs))
+                    .build();
+
+            String baseUrl = appProperties.getSms().getTwilioBaseUrl().replaceAll("/+$", "");
             String form = "To=" + URLEncoder.encode(to, StandardCharsets.UTF_8)
                     + "&From=" + URLEncoder.encode(from, StandardCharsets.UTF_8)
                     + "&Body=" + URLEncoder.encode(body, StandardCharsets.UTF_8);
@@ -132,21 +143,22 @@ public class SmsEscalationService {
                     .encodeToString((sid + ":" + token).getBytes(StandardCharsets.UTF_8));
 
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.twilio.com/2010-04-01/Accounts/" + sid + "/Messages.json"))
-                    .timeout(Duration.ofSeconds(8))
+                    .uri(URI.create(baseUrl + "/2010-04-01/Accounts/" + sid + "/Messages.json"))
+                    .timeout(Duration.ofMillis(readMs))
                     .header("Authorization", "Basic " + basicAuth)
                     .header("Content-Type", "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString(form))
                     .build();
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() >= 200 && response.statusCode() < 300) {
                 return "TWILIO-" + response.statusCode();
             }
-            log.warn("Twilio SMS returned HTTP {}", response.statusCode());
+            log.error("Twilio SMS external API returned HTTP {} for recipient {}", response.statusCode(), to);
             return null;
         } catch (Exception ex) {
-            log.warn("Twilio SMS send failed: {}", ex.getMessage());
+            log.error("Twilio SMS external API call failed ({}: {}) for recipient {}",
+                    ex.getClass().getSimpleName(), ex.getMessage(), to);
             return null;
         }
     }

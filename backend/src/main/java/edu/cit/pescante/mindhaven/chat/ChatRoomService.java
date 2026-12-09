@@ -17,6 +17,8 @@ import edu.cit.pescante.mindhaven.user.StudentProfile;
 import edu.cit.pescante.mindhaven.user.StudentProfileRepository;
 import edu.cit.pescante.mindhaven.user.TopicRoom;
 import edu.cit.pescante.mindhaven.user.TopicRoomRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -86,13 +88,14 @@ public class ChatRoomService {
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> getRoomMessages(UUID roomId, AuthenticatedUser currentUser) {
+    public Map<String, Object> getRoomMessages(UUID roomId, AuthenticatedUser currentUser, int page, int size) {
         TopicRoom room = topicRoomRepository.findById(roomId)
                 .filter(TopicRoom::isActive)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Topic room not found or archived."));
 
-        List<ChatMessage> recentDesc = chatMessageRepository.findTop60ByRoomIdOrderByCreatedAtDesc(roomId);
-        List<ChatMessage> chronological = new java.util.ArrayList<>(recentDesc);
+        Page<ChatMessage> messagePage = chatMessageRepository
+                .findByRoomIdOrderByCreatedAtDesc(roomId, PageRequest.of(page, size));
+        List<ChatMessage> chronological = new java.util.ArrayList<>(messagePage.getContent());
         Collections.reverse(chronological);
 
         List<UUID> msgIds = chronological.stream().map(ChatMessage::getMessageId).toList();
@@ -114,9 +117,18 @@ public class ChatRoomService {
         roomView.put("categorySlug", room.getCategorySlug());
         roomView.put("description", room.getDescription());
 
+        Map<String, Object> pagination = new LinkedHashMap<>();
+        pagination.put("page", messagePage.getNumber());
+        pagination.put("size", messagePage.getSize());
+        pagination.put("totalElements", messagePage.getTotalElements());
+        pagination.put("totalPages", messagePage.getTotalPages());
+        pagination.put("hasNext", messagePage.hasNext());
+        pagination.put("hasPrevious", messagePage.hasPrevious());
+
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("room", roomView);
         payload.put("messages", messageViews);
+        payload.put("pagination", pagination);
         return payload;
     }
 

@@ -44,7 +44,13 @@ mindhaven:
   triage:
     gemini-api-key: ${GEMINI_API_KEY:}
     gemini-model: ${GEMINI_MODEL:gemini-2.0-flash}
+    gemini-base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
+    connect-timeout-ms: ${GEMINI_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-ms: ${GEMINI_READ_TIMEOUT_MS:5000}
   sms:
     twilio-account-sid: ${TWILIO_ACCOUNT_SID:}
     twilio-auth-token: ${TWILIO_AUTH_TOKEN:}
     twilio-from-number: ${TWILIO_FROM_NUMBER:}
+    twilio-base-url: ${TWILIO_BASE_URL:https://api.twilio.com}
+    connect-timeout-ms: ${TWILIO_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-ms: ${TWILIO_READ_TIMEOUT_MS:5000}
