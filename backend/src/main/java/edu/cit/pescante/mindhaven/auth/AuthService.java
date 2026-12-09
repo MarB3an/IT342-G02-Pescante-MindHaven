@@ -123,7 +123,7 @@ public class AuthService {
         return issueStudentSession(account, profile);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public AuthSessionResult login(LoginRequest request) {
         String normalizedEmail = emailHashService.normalizeEmail(request.email());
 
