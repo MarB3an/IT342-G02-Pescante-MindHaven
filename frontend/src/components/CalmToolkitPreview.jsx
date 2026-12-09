@@ -49,7 +49,7 @@ export default function CalmToolkitPreview() {
           Guided Box Breathing (4-4-4-4)
         </div>
         <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginBottom: '0.65rem' }}>
-          Client-side self-regulation preview (SRS FR-023). Runs locally without network latency.
+          Follow the gentle 4-second rhythm to slow your breathing and ease moments of stress.
         </div>
         <div className="actions-row">
           <button type="button" className="btn btn-primary btn-sm" onClick={toggle}>

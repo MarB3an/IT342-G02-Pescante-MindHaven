@@ -51,22 +51,22 @@ export default function ForgotPasswordPage() {
           </div>
           <h1>Recover your account safely and privately.</h1>
           <p>
-            Enter the campus or institutional email associated with your MindHaven account. We will
-            issue a secure, single-use reset token that expires in 15 minutes.
+            Enter the campus or staff email associated with your MindHaven account. We will create a
+            one-time recovery link that expires after 15 minutes.
           </p>
           <ul className="hero-points">
             <li>
-              <strong>Privacy-Preserving Lookup:</strong> Student emails are matched using one-way
-              HMAC-SHA256 digests without exposing plaintext PII.
+              <strong>Privacy First:</strong> Your student identity remains confidential throughout
+              the recovery process.
             </li>
             <li>
-              <strong>Single-Use Expiring Tokens:</strong> Reset tokens are stored SHA-256 hashed
-              and automatically revoke previous sessions upon reset.
+              <strong>One-Time Expiring Link:</strong> Reset links can only be used once and
+              automatically sign out older sessions.
             </li>
           </ul>
         </div>
         <div style={{ fontSize: '0.82rem', color: '#99f6e4' }}>
-          IT342-G02 · MindHaven Project Increment 2 (Profile &amp; Password Management)
+          MindHaven Campus Wellness · Account Recovery
         </div>
       </section>
 
@@ -95,7 +95,7 @@ export default function ForgotPasswordPage() {
                   }}
                 >
                   <div style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-                    Local Testing Recovery Link (Single-Use · {result.expiresInMinutes} min):
+                    One-Time Recovery Link (Expires in {result.expiresInMinutes} min):
                   </div>
                   <code
                     style={{

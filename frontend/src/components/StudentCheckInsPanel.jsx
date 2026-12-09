@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { chatTriageApi, connectRealtimeSocket } from '../api/chatTriageApi';
 import { extractErrorMessage } from '../api/axiosClient';
+import { formatIncidentStatus } from '../utils/validators';
 
 export default function StudentCheckInsPanel() {
   const [threads, setThreads] = useState([]);
@@ -107,7 +108,7 @@ export default function StudentCheckInsPanel() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                   <strong style={{ fontSize: '0.9rem' }}>{t.roomName}</strong>
                   <span className={`badge ${t.status === 'RESOLVED' ? 'badge-success' : 'badge-primary'}`}>
-                    {t.status}
+                    {formatIncidentStatus(t.status)}
                   </span>
                 </div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
@@ -127,7 +128,7 @@ export default function StudentCheckInsPanel() {
                     Counselor: {activeThread.assignedCounselorName || 'Awaiting counselor response'}
                   </div>
                 </div>
-                <span className="badge badge-primary">{activeThread.status}</span>
+                <span className="badge badge-primary">{formatIncidentStatus(activeThread.status)}</span>
               </div>
 
               <div className="chat-messages" style={{ maxHeight: '320px', minHeight: '180px' }}>
@@ -161,6 +162,8 @@ export default function StudentCheckInsPanel() {
 
               <form className="chat-composer" onSubmit={handleReply}>
                 <textarea
+                  id="checkin-reply-input"
+                  name="checkinReply"
                   rows={2}
                   maxLength={1000}
                   className="form-textarea"

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { AVATAR_META } from '../utils/validators';
+import { AVATAR_META, formatRoleLabel } from '../utils/validators';
 
-const ROLE_LABELS = {
-  ROLE_STUDENT: 'Student Portal',
+const ROLE_PORTAL_LABELS = {
+  ROLE_STUDENT: 'Student Space',
   ROLE_COUNSELOR: 'Counselor Portal',
-  ROLE_ADMIN: 'System Admin Portal',
+  ROLE_ADMIN: 'Admin Portal',
 };
 
 export default function AppLayout({ title, subtitle, navItems, activeTab, onTabChange, children }) {
@@ -30,11 +30,11 @@ export default function AppLayout({ title, subtitle, navItems, activeTab, onTabC
             <span className="brand-dot">🌿</span>
             <div>
               <div style={{ fontWeight: 700, color: '#fff', lineHeight: 1.2 }}>MindHaven</div>
-              <div className="sidebar-role">{ROLE_LABELS[user?.role] || 'Workspace'}</div>
+              <div className="sidebar-role">{ROLE_PORTAL_LABELS[user?.role] || 'Workspace'}</div>
             </div>
           </div>
 
-          <nav className="sidebar-nav" aria-label="Role navigation">
+          <nav className="sidebar-nav" aria-label="Workspace navigation">
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -61,8 +61,8 @@ export default function AppLayout({ title, subtitle, navItems, activeTab, onTabC
             </div>
             <div className="sidebar-user-meta">
               {user?.role === 'ROLE_STUDENT'
-                ? 'Pseudonymous Identity Active'
-                : user?.email || user?.role}
+                ? 'Anonymous Profile Active'
+                : user?.email || formatRoleLabel(user?.role)}
             </div>
           </div>
           <button
@@ -82,7 +82,7 @@ export default function AppLayout({ title, subtitle, navItems, activeTab, onTabC
             <h1>{title}</h1>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <span className="badge badge-primary">{user?.role}</span>
+          <span className="badge badge-primary">{formatRoleLabel(user?.role)}</span>
         </header>
         <main className="content">{children}</main>
       </div>

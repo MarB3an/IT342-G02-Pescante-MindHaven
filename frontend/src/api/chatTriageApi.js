@@ -6,8 +6,8 @@ export const chatTriageApi = {
     return axiosClient.get('/rooms').then((res) => res.data);
   },
 
-  getRoomMessages(roomId) {
-    return axiosClient.get(`/rooms/${roomId}/messages`).then((res) => res.data);
+  getRoomMessages(roomId, params = {}) {
+    return axiosClient.get(`/rooms/${roomId}/messages`, { params }).then((res) => res.data);
   },
 
   postMessage(roomId, content) {
@@ -64,8 +64,8 @@ export const chatTriageApi = {
       .then((res) => res.data);
   },
 
-  listMoodCheckIns() {
-    return axiosClient.get('/student/mood-checkins').then((res) => res.data);
+  listMoodCheckIns(params = {}) {
+    return axiosClient.get('/student/mood-checkins', { params }).then((res) => res.data);
   },
 
   createMoodCheckIn(payload) {
@@ -86,36 +86,45 @@ export function connectRealtimeSocket({ channel = 'room', roomId, onEvent, onSta
   }
   const url = `${protocol}://${window.location.host}/api/v1/ws?${params.toString()}`;
 
-  let socket;
-  try {
-    socket = new WebSocket(url);
-  } catch {
-    if (onStatusChange) onStatusChange('disconnected');
-    return () => {};
-  }
+  let socket = null;
+  let closedByCaller = false;
 
-  socket.onopen = () => {
-    if (onStatusChange) onStatusChange('connected');
-  };
-
-  socket.onmessage = (event) => {
+  // Defer opening by a tick so React 18 StrictMode double-mount cleanup cancels cleanly without console noise
+  const timerId = window.setTimeout(() => {
+    if (closedByCaller) return;
     try {
-      const parsed = JSON.parse(event.data);
-      if (onEvent) onEvent(parsed);
+      socket = new WebSocket(url);
     } catch {
-      // Ignore non-JSON frames
+      if (onStatusChange) onStatusChange('disconnected');
+      return;
     }
-  };
 
-  socket.onclose = () => {
-    if (onStatusChange) onStatusChange('disconnected');
-  };
+    socket.onopen = () => {
+      if (!closedByCaller && onStatusChange) onStatusChange('connected');
+    };
 
-  socket.onerror = () => {
-    if (onStatusChange) onStatusChange('disconnected');
-  };
+    socket.onmessage = (event) => {
+      if (closedByCaller) return;
+      try {
+        const parsed = JSON.parse(event.data);
+        if (onEvent) onEvent(parsed);
+      } catch {
+        // Ignore non-JSON frames
+      }
+    };
+
+    socket.onclose = () => {
+      if (!closedByCaller && onStatusChange) onStatusChange('disconnected');
+    };
+
+    socket.onerror = () => {
+      if (!closedByCaller && onStatusChange) onStatusChange('disconnected');
+    };
+  }, 0);
 
   return () => {
+    closedByCaller = true;
+    window.clearTimeout(timerId);
     if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
       socket.close();
     }

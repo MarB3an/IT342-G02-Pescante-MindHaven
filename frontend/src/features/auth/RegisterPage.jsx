@@ -86,22 +86,22 @@ export default function RegisterPage() {
           </div>
           <h1>Join anonymously with your campus identity protected.</h1>
           <p>
-            Upon registration, MindHaven hashes your university email with HMAC-SHA256, secures your
-            password with BCrypt, and generates a calming pseudonym (like QuietSparrow42).
+            Verify with your university email to receive a calming display name (like
+            QuietSparrow42) and supportive avatar. Your real identity stays completely private.
           </p>
           <ul className="hero-points">
             <li>
-              <strong>No Plaintext Emails Stored:</strong> Your real name and email are never saved
-              in your public profile.
+              <strong>Complete Privacy:</strong> Your real name and university email are never
+              shared or visible in peer support rooms.
             </li>
             <li>
-              <strong>Instant Student Access:</strong> Customize your pseudonym and avatar anytime
-              from your Student Dashboard.
+              <strong>Make It Yours:</strong> Personalize your anonymous display name and avatar
+              anytime from your Student Space.
             </li>
           </ul>
         </div>
         <div style={{ fontSize: '0.82rem', color: '#99f6e4' }}>
-          Authorized Campus Domains: @cit.edu · *.edu · *.edu.ph
+          Open to verified university students (@cit.edu · *.edu · *.edu.ph)
         </div>
       </section>
 
@@ -109,7 +109,7 @@ export default function RegisterPage() {
         <div className="auth-card">
           <h2>Create Student Account</h2>
           <p className="auth-subtitle">
-            Register with your university email to get a private pseudonymous profile.
+            Register with your university email to start your private student profile.
           </p>
 
           {errorMessage && (
@@ -125,9 +125,9 @@ export default function RegisterPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="juan.delacruz@cit.edu"
+              placeholder="student@cit.edu"
               autoComplete="email"
-              hint="Used only as a one-way cryptographic hash for login and duplicate prevention."
+              hint="Used only to verify your campus eligibility — never visible to other students."
               required
               error={fieldErrors.email}
             />
