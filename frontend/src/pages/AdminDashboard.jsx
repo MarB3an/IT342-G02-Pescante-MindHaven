@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { dashboardApi } from '../api/dashboardApi';
 import { extractErrorMessage, extractFieldErrors } from '../api/axiosClient';
-import { isStrongPassword, isValidEmail } from '../utils/validators';
+import {
+  formatAlertDeliveryStatus,
+  formatAuditAction,
+  formatRoleLabel,
+  isStrongPassword,
+  isValidEmail,
+} from '../utils/validators';
 import AppLayout from '../components/AppLayout';
 import ChangePasswordCard from '../components/ChangePasswordCard';
 import FormInput from '../components/FormInput';
@@ -30,6 +36,8 @@ export default function AdminDashboard() {
   const [roomForm, setRoomForm] = useState({ roomName: '', description: '' });
   const [roomFeedback, setRoomFeedback] = useState({ type: '', text: '' });
   const [creatingRoom, setCreatingRoom] = useState(false);
+  const [busyStaffId, setBusyStaffId] = useState(null);
+  const [busyRoomId, setBusyRoomId] = useState(null);
 
   async function loadDashboard() {
     setLoading(true);
@@ -80,7 +88,7 @@ export default function AdminDashboard() {
         mobileNumber: '',
         onCall: true,
       });
-      setStaffFeedback({ type: 'success', text: 'Staff account created and saved to PostgreSQL.' });
+      setStaffFeedback({ type: 'success', text: 'Staff account created successfully.' });
       await loadDashboard();
     } catch (err) {
       setStaffFieldErrors(extractFieldErrors(err));
@@ -94,6 +102,14 @@ export default function AdminDashboard() {
   }
 
   async function handleToggleStaff(staff, changes) {
+    if (busyStaffId) return;
+    if (changes.active === false) {
+      const ok = window.confirm(
+        `Disable staff account "${staff.fullName}" (${staff.email}) and revoke their active sessions?`
+      );
+      if (!ok) return;
+    }
+    setBusyStaffId(staff.staffId);
     setStaffFeedback({ type: '', text: '' });
     try {
       await dashboardApi.updateStaffStatus(staff.staffId, changes);
@@ -103,6 +119,8 @@ export default function AdminDashboard() {
         type: 'error',
         text: extractErrorMessage(err, 'Could not update staff status.'),
       });
+    } finally {
+      setBusyStaffId(null);
     }
   }
 
@@ -128,15 +146,25 @@ export default function AdminDashboard() {
     }
   }
 
-  async function handleToggleRoom(roomId) {
+  async function handleToggleRoom(room) {
+    if (busyRoomId) return;
+    if (room.active) {
+      const ok = window.confirm(
+        `Archive topic room "${room.roomName}"? Students will no longer be able to post in it.`
+      );
+      if (!ok) return;
+    }
+    setBusyRoomId(room.roomId);
     try {
-      await dashboardApi.toggleTopicRoom(roomId);
+      await dashboardApi.toggleTopicRoom(room.roomId);
       await loadDashboard();
     } catch (err) {
       setRoomFeedback({
         type: 'error',
         text: extractErrorMessage(err, 'Could not update topic room.'),
       });
+    } finally {
+      setBusyRoomId(null);
     }
   }
 
@@ -150,8 +178,8 @@ export default function AdminDashboard() {
 
   return (
     <AppLayout
-      title="System Administration Portal"
-      subtitle="Manage counselor accounts, topic chatroom categories, and security audit logs (SRS Feature 7)."
+      title="Campus Administration Portal"
+      subtitle="Manage campus counselors, support rooms, emergency alert history, and activity logs."
       navItems={navItems}
       activeTab={activeTab}
       onTabChange={setActiveTab}
@@ -192,10 +220,9 @@ export default function AdminDashboard() {
           {activeTab === 'staff' && (
             <div className="two-col">
               <div className="card">
-                <h3>Provision Counselor / Staff Account (FR-038)</h3>
+                <h3>Add Counselor or Admin Account</h3>
                 <p className="card-subtitle">
-                  Create real database-persisted counselor or administrator credentials with BCrypt
-                  password hashing.
+                  Create verified accounts for campus counselors and administrators.
                 </p>
 
                 {staffFeedback.text && (
@@ -248,8 +275,8 @@ export default function AdminDashboard() {
                       value={staffForm.role}
                       onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value })}
                     >
-                      <option value="ROLE_COUNSELOR">Campus Counselor (ROLE_COUNSELOR)</option>
-                      <option value="ROLE_ADMIN">System Administrator (ROLE_ADMIN)</option>
+                      <option value="ROLE_COUNSELOR">Campus Counselor</option>
+                      <option value="ROLE_ADMIN">Administrator</option>
                     </select>
                   </div>
                   <FormInput
@@ -281,8 +308,8 @@ export default function AdminDashboard() {
               </div>
 
               <div className="card">
-                <h3>Registered Staff Accounts</h3>
-                <p className="card-subtitle">Live records from mindhaven.staff_user.</p>
+                <h3>Staff Directory</h3>
+                <p className="card-subtitle">All registered campus counselors and administrators.</p>
                 <div className="table-wrap">
                   <table className="data-table">
                     <thead>
@@ -303,7 +330,7 @@ export default function AdminDashboard() {
                             </div>
                           </td>
                           <td>
-                            <span className="badge badge-primary">{staff.role}</span>
+                            <span className="badge badge-primary">{formatRoleLabel(staff.role)}</span>
                           </td>
                           <td>
                             <span
@@ -327,6 +354,7 @@ export default function AdminDashboard() {
                               <button
                                 type="button"
                                 className="btn btn-secondary btn-sm"
+                                disabled={busyStaffId === staff.staffId}
                                 onClick={() =>
                                   handleToggleStaff(staff, { active: !staff.active })
                                 }
@@ -337,6 +365,7 @@ export default function AdminDashboard() {
                                 <button
                                   type="button"
                                   className="btn btn-secondary btn-sm"
+                                  disabled={busyStaffId === staff.staffId}
                                   onClick={() =>
                                     handleToggleStaff(staff, { onCall: !staff.onCall })
                                   }
@@ -358,9 +387,9 @@ export default function AdminDashboard() {
           {activeTab === 'rooms' && (
             <div className="two-col">
               <div className="card">
-                <h3>Add Topic Chatroom Category (FR-037)</h3>
+                <h3>Add Support Room</h3>
                 <p className="card-subtitle">
-                  Categories appear immediately on Student and Counselor dashboards.
+                  New rooms appear immediately for students and counselors.
                 </p>
 
                 {roomFeedback.text && (
@@ -403,8 +432,8 @@ export default function AdminDashboard() {
               </div>
 
               <div className="card">
-                <h3>Configured Topic Categories</h3>
-                <p className="card-subtitle">Toggle availability without changing code.</p>
+                <h3>Support Rooms Directory</h3>
+                <p className="card-subtitle">Activate or archive campus support rooms anytime.</p>
                 <div className="table-wrap">
                   <table className="data-table">
                     <thead>
@@ -436,7 +465,8 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
-                              onClick={() => handleToggleRoom(room.roomId)}
+                              disabled={busyRoomId === room.roomId}
+                              onClick={() => handleToggleRoom(room)}
                             >
                               {room.active ? 'Archive' : 'Activate'}
                             </button>
@@ -452,14 +482,14 @@ export default function AdminDashboard() {
 
           {activeTab === 'escalations' && (
             <div className="card">
-              <h3>On-Call Acute SMS Escalation Logs (FR-027 – FR-030)</h3>
+              <h3>On-Call Emergency Alert History</h3>
               <p className="card-subtitle">
-                Audit trail of automated emergency SMS alerts triggered by Acute/Red crisis
-                incidents.
+                Record of emergency SMS alerts sent to on-call counselors for urgent student
+                support requests.
               </p>
               {(data.smsAlertLogs || []).length === 0 ? (
                 <div className="alert alert-info" style={{ marginBottom: 0 }}>
-                  No acute SMS escalation alerts have been triggered yet.
+                  No urgent on-call alerts have been sent yet.
                 </div>
               ) : (
                 <div className="table-wrap">
@@ -484,12 +514,13 @@ export default function AdminDashboard() {
                           <td>
                             <span
                               className={`badge ${
-                                alert.deliveryStatus === 'NO_ON_CALL_RECIPIENT'
+                                alert.deliveryStatus === 'NO_ON_CALL_RECIPIENT' ||
+                                alert.deliveryStatus === 'TWILIO_FAILED_FALLBACK'
                                   ? 'badge-warning'
                                   : 'badge-success'
                               }`}
                             >
-                              {alert.deliveryStatus}
+                              {formatAlertDeliveryStatus(alert.deliveryStatus)}
                             </span>
                           </td>
                           <td style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
@@ -506,18 +537,18 @@ export default function AdminDashboard() {
 
           {activeTab === 'audit' && (
             <div className="card">
-              <h3>Immutable Security Audit Logs (FR-038)</h3>
+              <h3>Activity &amp; Security Logs</h3>
               <p className="card-subtitle">
-                Most recent authentication, account provisioning, and configuration events.
+                Recent sign-ins, account updates, support room changes, and counselor actions.
               </p>
               <div className="table-wrap">
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Time (UTC)</th>
+                      <th>Time</th>
                       <th>Role</th>
-                      <th>Actor</th>
-                      <th>Action</th>
+                      <th>User</th>
+                      <th>Activity</th>
                       <th>Details</th>
                     </tr>
                   </thead>
@@ -528,10 +559,16 @@ export default function AdminDashboard() {
                           {new Date(log.createdAt).toLocaleString()}
                         </td>
                         <td>
-                          <span className="badge badge-neutral">{log.actorRole}</span>
+                          <span className="badge badge-neutral">{formatRoleLabel(log.actorRole)}</span>
                         </td>
-                        <td>{log.actorLabel}</td>
-                        <td style={{ fontWeight: 600 }}>{log.action}</td>
+                        <td>
+                          {log.actorLabel === 'CLINICAL_RULES' || log.actorLabel === 'CLINICAL_RULES_FALLBACK'
+                            ? 'Automated Safety Check'
+                            : log.actorLabel === 'SmsEscalationService'
+                            ? 'Emergency Alert System'
+                            : log.actorLabel}
+                        </td>
+                        <td style={{ fontWeight: 600 }}>{formatAuditAction(log.action)}</td>
                         <td style={{ color: 'var(--text-muted)' }}>{log.details}</td>
                       </tr>
                     ))}

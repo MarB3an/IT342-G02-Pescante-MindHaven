@@ -57,22 +57,22 @@ export default function LoginPage() {
           </div>
           <h1>A calm, stigma-free space for student peer support.</h1>
           <p>
-            Sign in securely as a university student, campus counselor, or system administrator.
-            You will automatically be directed to your role-specific MindHaven workspace.
+            Sign in as a university student, campus counselor, or administrator. You will be
+            directed straight to your personal MindHaven space.
           </p>
           <ul className="hero-points">
             <li>
-              <strong>Zero-PII Student Pseudonymity:</strong> Student emails are stored only as
-              salted HMAC-SHA256 hashes — never shown in peer spaces.
+              <strong>Private &amp; Anonymous Peer Rooms:</strong> Your real name and campus email
+              are never shown in student conversations.
             </li>
             <li>
-              <strong>Role-Based Security:</strong> Strict JWT + HttpOnly session protection across
-              Student, Counselor, and Admin dashboards.
+              <strong>Guided Care Whenever You Need It:</strong> Practice calming exercises, check
+              in with your mood, and connect privately with campus counselors.
             </li>
           </ul>
         </div>
         <div style={{ fontSize: '0.82rem', color: '#99f6e4' }}>
-          IT342-G02 · MindHaven Project Increment 1 (User Accounts &amp; Authentication)
+          MindHaven Campus Wellness · Safe &amp; Confidential Support
         </div>
       </section>
 
@@ -122,7 +122,7 @@ export default function LoginPage() {
           </form>
 
           <p style={{ marginTop: '1.25rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-            New student on campus? <Link to="/register">Create a pseudonymous account</Link>
+            New student on campus? <Link to="/register">Create an anonymous account</Link>
           </p>
         </div>
       </section>

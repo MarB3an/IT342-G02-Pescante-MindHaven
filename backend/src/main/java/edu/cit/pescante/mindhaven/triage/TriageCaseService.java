@@ -11,13 +11,14 @@ import edu.cit.pescante.mindhaven.user.StaffUser;
 import edu.cit.pescante.mindhaven.user.StaffUserRepository;
 import edu.cit.pescante.mindhaven.user.StudentProfile;
 import edu.cit.pescante.mindhaven.user.StudentProfileRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,27 +57,28 @@ public class TriageCaseService {
     }
 
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> listIncidentsForCounselor(IncidentStatus status, RiskLevel severity) {
-        List<CrisisIncident> items;
-        if (status != null && severity != null) {
-            items = crisisIncidentRepository.findAllByStatusAndSeverityOrderByCreatedAtDesc(status, severity);
-        } else if (status != null) {
-            items = crisisIncidentRepository.findAllByStatusOrderByCreatedAtDesc(status);
-        } else if (severity != null) {
-            items = crisisIncidentRepository.findAllBySeverityOrderByCreatedAtDesc(severity);
-        } else {
-            items = crisisIncidentRepository.findAllByOrderByCreatedAtDesc();
-        }
+    public Map<String, Object> listIncidentsForCounselor(
+            IncidentStatus status,
+            RiskLevel severity,
+            int page,
+            int size
+    ) {
+        Page<CrisisIncident> incidentPage = crisisIncidentRepository
+                .findFilteredPrioritized(status, severity, PageRequest.of(page, size));
 
-        // Prioritize non-resolved ACUTE_RED incidents first, then newest
-        List<CrisisIncident> sorted = items.stream()
-                .sorted(Comparator
-                        .comparing((CrisisIncident i) -> i.getStatus() == IncidentStatus.RESOLVED)
-                        .thenComparing(i -> i.getSeverity() != RiskLevel.ACUTE_RED)
-                        .thenComparing(CrisisIncident::getCreatedAt, Comparator.reverseOrder()))
+        List<Map<String, Object>> items = incidentPage.getContent().stream()
+                .map(this::toIncidentSummaryView)
                 .toList();
 
-        return sorted.stream().map(this::toIncidentSummaryView).toList();
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("items", items);
+        response.put("page", incidentPage.getNumber());
+        response.put("size", incidentPage.getSize());
+        response.put("totalElements", incidentPage.getTotalElements());
+        response.put("totalPages", incidentPage.getTotalPages());
+        response.put("hasNext", incidentPage.hasNext());
+        response.put("hasPrevious", incidentPage.hasPrevious());
+        return response;
     }
 
     @Transactional(readOnly = true)

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { chatTriageApi, connectRealtimeSocket } from '../api/chatTriageApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import { useAuth } from '../hooks/useAuth';
-import { AVATAR_META } from '../utils/validators';
+import { AVATAR_META, formatSeverityLabel } from '../utils/validators';
 
 export default function TopicChatroom({
   initialRoomId = null,
@@ -16,8 +16,11 @@ export default function TopicChatroom({
   const [selectedRoomId, setSelectedRoomId] = useState(initialRoomId);
   const [roomMeta, setRoomMeta] = useState(null);
   const [messages, setMessages] = useState([]);
+  const [pagination, setPagination] = useState({ page: 0, hasNext: false, totalElements: 0 });
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [busyMessageId, setBusyMessageId] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -61,15 +64,37 @@ export default function TopicChatroom({
     setLoadingMessages(true);
     setError('');
     try {
-      const data = await chatTriageApi.getRoomMessages(roomId);
+      const data = await chatTriageApi.getRoomMessages(roomId, { page: 0, size: 30 });
       setRoomMeta(data.room);
       setMessages(data.messages || []);
+      setPagination(data.pagination || { page: 0, hasNext: false, totalElements: 0 });
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not load chatroom messages.'));
     } finally {
       setLoadingMessages(false);
     }
   }, []);
+
+  async function handleLoadEarlier() {
+    if (!selectedRoomId || !pagination.hasNext || loadingOlder) return;
+    setLoadingOlder(true);
+    setError('');
+    try {
+      const nextPage = (pagination.page || 0) + 1;
+      const data = await chatTriageApi.getRoomMessages(selectedRoomId, { page: nextPage, size: 30 });
+      const older = data.messages || [];
+      setMessages((prev) => {
+        const existingIds = new Set(prev.map((m) => m.messageId));
+        const uniqueOlder = older.filter((m) => !existingIds.has(m.messageId));
+        return [...uniqueOlder, ...prev];
+      });
+      setPagination(data.pagination || { page: nextPage, hasNext: false, totalElements: 0 });
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Could not load earlier messages.'));
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   useEffect(() => {
     if (!selectedRoomId) return undefined;
@@ -163,6 +188,8 @@ export default function TopicChatroom({
   }
 
   async function handleToggleSupport(messageId) {
+    if (busyMessageId) return;
+    setBusyMessageId(messageId);
     try {
       const res = await chatTriageApi.toggleSupport(selectedRoomId, messageId);
       setMessages((prev) =>
@@ -174,10 +201,17 @@ export default function TopicChatroom({
       );
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not update support reaction.'));
+    } finally {
+      setBusyMessageId(null);
     }
   }
 
   async function handleReportMessage(messageId) {
+    if (busyMessageId) return;
+    if (!window.confirm('Flag this message privately for a campus counselor to review?')) {
+      return;
+    }
+    setBusyMessageId(messageId);
     setError('');
     setNotice('');
     try {
@@ -189,10 +223,17 @@ export default function TopicChatroom({
       setNotice(res.message || 'Flagged for supportive counselor review.');
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not flag message.'));
+    } finally {
+      setBusyMessageId(null);
     }
   }
 
   async function handleModerateMessage(messageId) {
+    if (busyMessageId) return;
+    if (!window.confirm('Are you sure you want to permanently hide this message from peer view?')) {
+      return;
+    }
+    setBusyMessageId(messageId);
     setError('');
     setNotice('');
     try {
@@ -214,6 +255,8 @@ export default function TopicChatroom({
       setNotice('Message moderated and removed from peer visibility.');
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not remove message.'));
+    } finally {
+      setBusyMessageId(null);
     }
   }
 
@@ -269,7 +312,7 @@ export default function TopicChatroom({
           </div>
           <div className="actions-row">
             <span className={`badge ${wsStatus === 'connected' ? 'badge-success' : 'badge-neutral'}`}>
-              {wsStatus === 'connected' ? '● Live WebSocket' : '○ Connecting...'}
+              {wsStatus === 'connected' ? '● Live' : '○ Connecting...'}
             </span>
             <button
               type="button"
@@ -339,6 +382,18 @@ export default function TopicChatroom({
         )}
 
         <div className="chat-messages">
+          {!loadingMessages && pagination.hasNext && (
+            <div style={{ textAlign: 'center', marginBottom: '0.5rem' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleLoadEarlier}
+                disabled={loadingOlder}
+              >
+                {loadingOlder ? 'Loading earlier messages...' : 'Load Earlier Messages'}
+              </button>
+            </div>
+          )}
           {loadingMessages ? (
             <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
               Loading conversation...
@@ -374,8 +429,7 @@ export default function TopicChatroom({
                             msg.riskLevel === 'ACUTE_RED' ? 'badge-danger' : 'badge-warning'
                           }`}
                         >
-                          {msg.riskLevel === 'ACUTE_RED' ? 'Acute Red' : 'Moderate Amber'} (
-                          {msg.riskScore}/100)
+                          {formatSeverityLabel(msg.riskLevel)} ({msg.riskScore}/100)
                         </span>
                       )}
                     </div>
@@ -396,6 +450,7 @@ export default function TopicChatroom({
                         className={`btn btn-sm ${
                           msg.supportedByMe ? 'btn-primary' : 'btn-secondary'
                         }`}
+                        disabled={busyMessageId === msg.messageId}
                         onClick={() => handleToggleSupport(msg.messageId)}
                       >
                         ♥ Support ({msg.supportCount || 0})
@@ -405,6 +460,7 @@ export default function TopicChatroom({
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
+                          disabled={busyMessageId === msg.messageId}
                           onClick={() => handleReportMessage(msg.messageId)}
                         >
                           ⚑ Flag for Counselor
@@ -415,6 +471,7 @@ export default function TopicChatroom({
                         <button
                           type="button"
                           className="btn btn-danger btn-sm"
+                          disabled={busyMessageId === msg.messageId}
                           onClick={() => handleModerateMessage(msg.messageId)}
                         >
                           Remove Message
@@ -431,6 +488,8 @@ export default function TopicChatroom({
 
         <form className="chat-composer" onSubmit={handleSend}>
           <textarea
+            id="chat-composer-input"
+            name="chatMessage"
             rows={2}
             maxLength={1000}
             className="form-textarea"
@@ -438,8 +497,8 @@ export default function TopicChatroom({
             onChange={(e) => setDraft(e.target.value)}
             placeholder={
               isCounselor
-                ? 'Post a supportive campus counselor message to this room...'
-                : 'Share what is on your mind anonymously (messages are gently screened for crisis safety)...'
+                ? 'Post a supportive counselor message to this room...'
+                : 'Share what is on your mind anonymously...'
             }
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {

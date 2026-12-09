@@ -156,8 +156,8 @@ class CoreChatAndCrisisTriageIntegrationTest {
                         .header("Authorization", "Bearer " + counselorToken)
                         .param("severity", "ACUTE_RED"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].incidentId").value(acuteIncidentId))
-                .andExpect(jsonPath("$[0].smsDispatched").value(true));
+                .andExpect(jsonPath("$.items[0].incidentId").value(acuteIncidentId))
+                .andExpect(jsonPath("$.items[0].smsDispatched").value(true));
 
         mockMvc.perform(get("/api/v1/counselor/incidents/" + acuteIncidentId)
                         .header("Authorization", "Bearer " + counselorToken))

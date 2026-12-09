@@ -16,29 +16,39 @@ export default function MoodCheckInPanel({ onOpenToolkit, onOpenRooms }) {
   const [intensity, setIntensity] = useState(3);
   const [note, setNote] = useState('');
   const [history, setHistory] = useState([]);
+  const [page, setPage] = useState(0);
+  const [pageInfo, setPageInfo] = useState({ totalPages: 1, totalElements: 0, hasNext: false, hasPrevious: false });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [error, setError] = useState('');
 
-  async function loadHistory() {
+  async function loadHistory(targetPage = page) {
     setLoading(true);
     try {
-      const list = await chatTriageApi.listMoodCheckIns();
-      setHistory(list);
-    } catch {
-      // Non-blocking
+      const res = await chatTriageApi.listMoodCheckIns({ page: targetPage, size: 5 });
+      const items = Array.isArray(res) ? res : res.items || [];
+      setHistory(items);
+      setPageInfo({
+        totalPages: res.totalPages ?? 1,
+        totalElements: res.totalElements ?? items.length,
+        hasNext: Boolean(res.hasNext),
+        hasPrevious: Boolean(res.hasPrevious),
+      });
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Could not load mood history.'));
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadHistory();
-  }, []);
+    loadHistory(page);
+  }, [page]);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     setError('');
     setFeedback(null);
@@ -50,9 +60,8 @@ export default function MoodCheckInPanel({ onOpenToolkit, onOpenRooms }) {
       });
       setNote('');
       setFeedback(res);
-      if (res.checkIn) {
-        setHistory((prev) => [res.checkIn, ...prev].slice(0, 20));
-      }
+      setPage(0);
+      await loadHistory(0);
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not save mood check-in.'));
     } finally {
@@ -147,7 +156,9 @@ export default function MoodCheckInPanel({ onOpenToolkit, onOpenRooms }) {
 
       <div className="card">
         <h3>Recent Mood History</h3>
-        <p className="card-subtitle">Your last {history.length} private check-ins.</p>
+        <p className="card-subtitle">
+          Showing {history.length} of {pageInfo.totalElements} private check-in(s).
+        </p>
         {loading ? (
           <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>Loading history...</div>
         ) : history.length === 0 ? (
@@ -155,26 +166,51 @@ export default function MoodCheckInPanel({ onOpenToolkit, onOpenRooms }) {
             No mood check-ins logged yet. Record your first check-in on the left.
           </div>
         ) : (
-          <div style={{ display: 'grid', gap: '0.6rem', maxHeight: '360px', overflowY: 'auto' }}>
-            {history.map((item) => {
-              const meta = moodLookup[item.moodCode] || { icon: '🌿', label: item.moodCode };
-              return (
-                <div key={item.checkinId} className="context-msg">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong>
-                      {meta.icon} {meta.label} · Intensity {item.intensity}/5
-                    </strong>
-                    <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                      {new Date(item.createdAt).toLocaleString()}
-                    </span>
+          <>
+            <div style={{ display: 'grid', gap: '0.6rem', maxHeight: '360px', overflowY: 'auto' }}>
+              {history.map((item) => {
+                const meta = moodLookup[item.moodCode] || { icon: '🌿', label: item.moodCode };
+                return (
+                  <div key={item.checkinId} className="context-msg">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <strong>
+                        {meta.icon} {meta.label} · Intensity {item.intensity}/5
+                      </strong>
+                      <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                        {new Date(item.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    {item.note && (
+                      <div style={{ marginTop: '0.3rem', color: 'var(--text-muted)' }}>{item.note}</div>
+                    )}
                   </div>
-                  {item.note && (
-                    <div style={{ marginTop: '0.3rem', color: 'var(--text-muted)' }}>{item.note}</div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+            {pageInfo.totalPages > 1 && (
+              <div className="actions-row" style={{ justifyContent: 'space-between', marginTop: '0.75rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={!pageInfo.hasPrevious || loading}
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                >
+                  ← Previous
+                </button>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Page {page + 1} of {pageInfo.totalPages}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={!pageInfo.hasNext || loading}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next →
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

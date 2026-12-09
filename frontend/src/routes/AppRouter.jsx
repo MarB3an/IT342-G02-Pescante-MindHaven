@@ -11,6 +11,7 @@ import StudentDashboard from '../pages/StudentDashboard';
 import CounselorDashboard from '../pages/CounselorDashboard';
 import AdminDashboard from '../pages/AdminDashboard';
 import UnauthorizedPage from '../pages/UnauthorizedPage';
+import NotFoundPage from '../pages/NotFoundPage';
 
 function HomeRedirect() {
   const { user, initializing } = useAuth();
@@ -86,7 +87,7 @@ export default function AppRouter() {
         </Route>
       </Route>
 
-      <Route path="*" element={<HomeRedirect />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
