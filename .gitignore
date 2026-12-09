@@ -23,3 +23,9 @@ frontend/*.local
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Microsoft Office temporary lock files
+~$*.docx
+~$*.xlsx
+~$*.pptx
+~$*.pdf
