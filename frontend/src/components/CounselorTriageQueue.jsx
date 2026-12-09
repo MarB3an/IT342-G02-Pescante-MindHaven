@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import { chatTriageApi, connectRealtimeSocket } from '../api/chatTriageApi';
 import { extractErrorMessage } from '../api/axiosClient';
+import {
+  formatAlertDeliveryStatus,
+  formatIncidentStatus,
+  formatSeverityLabel,
+  formatTriageSource,
+} from '../utils/validators';
 
 export default function CounselorTriageQueue({ onSummaryChanged }) {
   const [incidents, setIncidents] = useState([]);
+  const [pageInfo, setPageInfo] = useState({ page: 0, totalPages: 1, totalElements: 0, hasNext: false, hasPrevious: false });
   const [selectedId, setSelectedId] = useState(null);
   const [detail, setDetail] = useState(null);
 
   const [statusFilter, setStatusFilter] = useState('');
   const [severityFilter, setSeverityFilter] = useState('');
+  const [page, setPage] = useState(0);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [wsStatus, setWsStatus] = useState('disconnected');
@@ -21,11 +29,19 @@ export default function CounselorTriageQueue({ onSummaryChanged }) {
   const loadIncidents = useCallback(async () => {
     setLoadingList(true);
     try {
-      const params = {};
+      const params = { page, size: 10 };
       if (statusFilter) params.status = statusFilter;
       if (severityFilter) params.severity = severityFilter;
-      const list = await chatTriageApi.listCounselorIncidents(params);
+      const res = await chatTriageApi.listCounselorIncidents(params);
+      const list = Array.isArray(res) ? res : res.items || [];
       setIncidents(list);
+      setPageInfo({
+        page: res.page ?? 0,
+        totalPages: res.totalPages ?? 1,
+        totalElements: res.totalElements ?? list.length,
+        hasNext: Boolean(res.hasNext),
+        hasPrevious: Boolean(res.hasPrevious),
+      });
       setSelectedId((prev) =>
         prev && list.some((i) => i.incidentId === prev) ? prev : list[0]?.incidentId || null
       );
@@ -34,7 +50,7 @@ export default function CounselorTriageQueue({ onSummaryChanged }) {
     } finally {
       setLoadingList(false);
     }
-  }, [statusFilter, severityFilter]);
+  }, [statusFilter, severityFilter, page]);
 
   const loadDetail = useCallback(async (incidentId) => {
     if (!incidentId) {
@@ -141,31 +157,41 @@ export default function CounselorTriageQueue({ onSummaryChanged }) {
     <div className="card">
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
         <div>
-          <h3 style={{ margin: 0 }}>Real-Time Crisis Triage Queue (SRS Feature 6)</h3>
+          <h3 style={{ margin: 0 }}>Student Support &amp; Crisis Queue</h3>
           <p className="card-subtitle" style={{ margin: '0.2rem 0 0' }}>
-            AI &amp; peer-flagged Moderate/Amber and Acute/Red student distress alerts stream here
-            pseudonymously (zero student PII exposed).
+            Real-time student distress alerts appear here while keeping personal student identities
+            completely private.
           </p>
         </div>
         <div className="actions-row">
           <span className={`badge ${wsStatus === 'connected' ? 'badge-success' : 'badge-neutral'}`}>
-            {wsStatus === 'connected' ? '● Live Triage Stream' : '○ Connecting...'}
+            {wsStatus === 'connected' ? '● Live Updates' : '○ Connecting...'}
           </span>
           <select
+            id="triage-severity-filter"
+            name="severityFilter"
             className="form-select"
             style={{ width: 'auto', padding: '0.4rem 0.65rem', fontSize: '0.82rem' }}
             value={severityFilter}
-            onChange={(e) => setSeverityFilter(e.target.value)}
+            onChange={(e) => {
+              setPage(0);
+              setSeverityFilter(e.target.value);
+            }}
           >
-            <option value="">All Severities</option>
-            <option value="ACUTE_RED">Acute / Red</option>
-            <option value="MODERATE_AMBER">Moderate / Amber</option>
+            <option value="">All Priority Levels</option>
+            <option value="ACUTE_RED">Urgent Priority</option>
+            <option value="MODERATE_AMBER">Elevated Concern</option>
           </select>
           <select
+            id="triage-status-filter"
+            name="statusFilter"
             className="form-select"
             style={{ width: 'auto', padding: '0.4rem 0.65rem', fontSize: '0.82rem' }}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setPage(0);
+              setStatusFilter(e.target.value);
+            }}
           >
             <option value="">All Statuses</option>
             <option value="OPEN">Open</option>
@@ -186,11 +212,11 @@ export default function CounselorTriageQueue({ onSummaryChanged }) {
       )}
 
       {loadingList ? (
-        <div style={{ color: 'var(--text-muted)' }}>Loading crisis triage queue...</div>
+        <div style={{ color: 'var(--text-muted)' }}>Loading student support alerts...</div>
       ) : incidents.length === 0 ? (
         <div className="alert alert-info" style={{ marginBottom: 0 }}>
-          No crisis incidents match the selected filters right now. New Moderate/Amber or Acute/Red
-          alerts from student topic chatrooms will appear here automatically.
+          No support alerts match the selected filters right now. New elevated or urgent student
+          alerts from campus rooms will appear here automatically.
         </div>
       ) : (
         <div className="triage-layout">
@@ -211,10 +237,9 @@ export default function CounselorTriageQueue({ onSummaryChanged }) {
                         item.severity === 'ACUTE_RED' ? 'badge-danger' : 'badge-warning'
                       }`}
                     >
-                      {item.severity === 'ACUTE_RED' ? 'ACUTE RED' : 'MODERATE AMBER'} ·{' '}
-                      {item.riskScore}/100
+                      {formatSeverityLabel(item.severity)} · {item.riskScore}/100
                     </span>
-                    <span className="badge badge-neutral">{item.status}</span>
+                    <span className="badge badge-neutral">{formatIncidentStatus(item.status)}</span>
                   </div>
                   <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                     {new Date(item.createdAt).toLocaleTimeString([], {
@@ -245,12 +270,36 @@ export default function CounselorTriageQueue({ onSummaryChanged }) {
                   “{item.messageExcerpt}”
                 </div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>
-                  Source: <strong>{item.triageSource}</strong>
-                  {item.smsDispatched && ` · 📱 SMS Sent (${item.smsRecipientCount})`}
+                  {formatTriageSource(item.triageSource)}
+                  {item.smsDispatched && ` · SMS Alert Sent (${item.smsRecipientCount})`}
                   {item.assignedCounselorName && ` · Assigned: ${item.assignedCounselorName}`}
                 </div>
               </button>
             ))}
+
+            {pageInfo.totalPages > 1 && (
+              <div className="actions-row" style={{ justifyContent: 'space-between', paddingTop: '0.4rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={!pageInfo.hasPrevious || loadingList}
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                >
+                  ← Previous
+                </button>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Page {pageInfo.page + 1} of {pageInfo.totalPages} ({pageInfo.totalElements} total)
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={!pageInfo.hasNext || loadingList}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next →
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="card" style={{ padding: '1.1rem', boxShadow: 'none' }}>
@@ -264,7 +313,7 @@ export default function CounselorTriageQueue({ onSummaryChanged }) {
                       Case: {incident.studentHandle} ({incident.roomName})
                     </h4>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      Detected via {incident.triageSource} · {new Date(incident.createdAt).toLocaleString()}
+                      {formatTriageSource(incident.triageSource)} · {new Date(incident.createdAt).toLocaleString()}
                     </div>
                   </div>
                   <span
@@ -272,16 +321,16 @@ export default function CounselorTriageQueue({ onSummaryChanged }) {
                       incident.severity === 'ACUTE_RED' ? 'badge-danger' : 'badge-warning'
                     }`}
                   >
-                    {incident.severity} ({incident.riskScore}/100)
+                    {formatSeverityLabel(incident.severity)} ({incident.riskScore}/100)
                   </span>
                 </div>
 
                 <div className="alert alert-info" style={{ margin: 0 }}>
-                  <strong>Triage Rationale:</strong> {incident.aiRationale}
+                  <strong>Assessment Summary:</strong> {incident.aiRationale}
                 </div>
 
                 <div>
-                  <div className="form-label">Room Conversation Context (Pseudonymous)</div>
+                  <div className="form-label">Recent Room Conversation</div>
                   <div style={{ display: 'grid', gap: '0.4rem' }}>
                     {(detail.roomContext || []).map((msg) => (
                       <div
@@ -296,12 +345,21 @@ export default function CounselorTriageQueue({ onSummaryChanged }) {
 
                 {(detail.smsAlerts || []).length > 0 && (
                   <div>
-                    <div className="form-label">On-Call SMS Escalation Log</div>
+                    <div className="form-label">On-Call Alert History</div>
                     <div style={{ display: 'grid', gap: '0.35rem' }}>
                       {detail.smsAlerts.map((alert) => (
                         <div key={alert.alertId} className="context-msg">
                           <strong>{alert.counselorName}</strong> ({alert.recipientMobile}) —{' '}
-                          <span className="badge badge-primary">{alert.deliveryStatus}</span>
+                          <span
+                            className={`badge ${
+                              alert.deliveryStatus === 'TWILIO_FAILED_FALLBACK' ||
+                              alert.deliveryStatus === 'NO_ON_CALL_RECIPIENT'
+                                ? 'badge-warning'
+                                : 'badge-primary'
+                            }`}
+                          >
+                            {formatAlertDeliveryStatus(alert.deliveryStatus)}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -355,6 +413,8 @@ export default function CounselorTriageQueue({ onSummaryChanged }) {
 
                   <form className="chat-composer" onSubmit={handleSendIntervention} style={{ borderTop: 'none', paddingTop: 0 }}>
                     <textarea
+                      id="counselor-intervention-input"
+                      name="interventionMessage"
                       rows={2}
                       maxLength={1000}
                       className="form-textarea"

@@ -67,7 +67,7 @@ export default function StaffProfileCard({ onProfileUpdated }) {
       }
       const updated = await authApi.updateProfile(payload);
       updateUserState(updated);
-      setStatus({ type: 'success', text: 'Your profile has been updated in PostgreSQL.' });
+      setStatus({ type: 'success', text: 'Your profile has been updated.' });
       if (onProfileUpdated) {
         onProfileUpdated(updated);
       }
@@ -126,7 +126,7 @@ export default function StaffProfileCard({ onProfileUpdated }) {
           value={mobileNumber}
           onChange={(e) => setMobileNumber(e.target.value)}
           placeholder="+639171234567"
-          hint="Optional E.164 format for urgent notifications."
+          hint="Optional mobile number for urgent on-call notifications."
           error={fieldErrors.mobileNumber}
         />
 

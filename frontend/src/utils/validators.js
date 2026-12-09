@@ -41,6 +41,114 @@ export function getDashboardPathForRole(role) {
   }
 }
 
+export function formatRoleLabel(role) {
+  switch (role) {
+    case 'ROLE_STUDENT':
+      return 'Student';
+    case 'ROLE_COUNSELOR':
+      return 'Counselor';
+    case 'ROLE_ADMIN':
+      return 'Admin';
+    case 'SYSTEM':
+      return 'System';
+    default:
+      return role ? role.replace(/^ROLE_/i, '').replace(/_/g, ' ') : 'Guest';
+  }
+}
+
+export function formatSeverityLabel(severity) {
+  switch (severity) {
+    case 'ACUTE_RED':
+      return 'Urgent';
+    case 'MODERATE_AMBER':
+      return 'Elevated';
+    case 'LOW_GREEN':
+      return 'Normal';
+    default:
+      return severity || 'Normal';
+  }
+}
+
+export function formatIncidentStatus(status) {
+  switch (status) {
+    case 'OPEN':
+      return 'Open';
+    case 'ACKNOWLEDGED':
+      return 'Acknowledged';
+    case 'IN_PROGRESS':
+      return 'In Progress';
+    case 'RESOLVED':
+      return 'Resolved';
+    default:
+      return status || 'Open';
+  }
+}
+
+export function formatTriageSource(source) {
+  switch (source) {
+    case 'GEMINI_AI':
+    case 'GEMINI_AI+CLINICAL_GUARDRAIL':
+      return 'AI Safety Screening';
+    case 'CLINICAL_RULES':
+    case 'CLINICAL_RULES_FALLBACK':
+      return 'Automated Safety Check';
+    case 'PEER_REPORT':
+      return 'Peer Concern Report';
+    default:
+      return 'Safety Screening';
+  }
+}
+
+export function formatAlertDeliveryStatus(status) {
+  switch (status) {
+    case 'TWILIO_SENT':
+      return 'SMS Sent';
+    case 'DISPATCHED_LOCAL_LOG':
+      return 'Alert Logged';
+    case 'TWILIO_FAILED_FALLBACK':
+      return 'Delivery Delayed (Logged)';
+    case 'NO_ON_CALL_RECIPIENT':
+      return 'No Counselor On-Call';
+    default:
+      return status || 'Logged';
+  }
+}
+
+export function formatAuditAction(action) {
+  const labels = {
+    STUDENT_REGISTERED: 'Student Joined',
+    LOGIN_SUCCESS: 'Signed In',
+    LOGIN_FAILED: 'Failed Sign-In',
+    LOGOUT: 'Signed Out',
+    PROFILE_UPDATED: 'Profile Updated',
+    PSEUDONYM_REGENERATED: 'Display Name Refreshed',
+    PASSWORD_CHANGED: 'Password Changed',
+    PASSWORD_RESET_REQUESTED: 'Password Reset Requested',
+    PASSWORD_RESET_COMPLETED: 'Password Reset Completed',
+    STAFF_CREATED: 'Staff Account Added',
+    STAFF_UPDATED: 'Staff Account Updated',
+    ADMIN_BOOTSTRAPPED: 'Initial Admin Created',
+    ON_CALL_UPDATED: 'On-Call Status Updated',
+    TOPIC_ROOM_CREATED: 'Support Room Created',
+    TOPIC_ROOM_UPDATED: 'Support Room Updated',
+    CRISIS_INCIDENT_CREATED: 'Support Alert Created',
+    CRISIS_SMS_ESCALATED: 'On-Call Alert Dispatched',
+    CRISIS_SMS_NO_RECIPIENT: 'No On-Call Counselor Available',
+    CRISIS_SMS_PROVIDER_ERROR: 'Alert Delivery Fallback',
+    INCIDENT_ACKNOWLEDGED: 'Case Acknowledged',
+    INCIDENT_STATUS_UPDATED: 'Case Status Updated',
+    COUNSELOR_INTERVENTION_SENT: 'Counselor Check-In Sent',
+    PEER_MESSAGE_FLAGGED: 'Peer Concern Flagged',
+    MESSAGE_MODERATED: 'Message Removed',
+  };
+  if (labels[action]) return labels[action];
+  return (action || '')
+    .toLowerCase()
+    .split('_')
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+    .join(' ');
+}
+
 export const AVATAR_META = {
   sparrow: { label: 'Sparrow', icon: '🕊️' },
   willow: { label: 'Willow', icon: '🌿' },

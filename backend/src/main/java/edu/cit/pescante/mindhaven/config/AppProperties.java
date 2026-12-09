@@ -213,6 +213,9 @@ public class AppProperties {
     public static class Triage {
         private String geminiApiKey = "";
         private String geminiModel = "gemini-2.0-flash";
+        private String geminiBaseUrl = "https://generativelanguage.googleapis.com";
+        private long connectTimeoutMs = 3000;
+        private long readTimeoutMs = 5000;
 
         public String getGeminiApiKey() {
             return geminiApiKey;
@@ -229,12 +232,39 @@ public class AppProperties {
         public void setGeminiModel(String geminiModel) {
             this.geminiModel = geminiModel;
         }
+
+        public String getGeminiBaseUrl() {
+            return geminiBaseUrl;
+        }
+
+        public void setGeminiBaseUrl(String geminiBaseUrl) {
+            this.geminiBaseUrl = geminiBaseUrl;
+        }
+
+        public long getConnectTimeoutMs() {
+            return connectTimeoutMs;
+        }
+
+        public void setConnectTimeoutMs(long connectTimeoutMs) {
+            this.connectTimeoutMs = connectTimeoutMs;
+        }
+
+        public long getReadTimeoutMs() {
+            return readTimeoutMs;
+        }
+
+        public void setReadTimeoutMs(long readTimeoutMs) {
+            this.readTimeoutMs = readTimeoutMs;
+        }
     }
 
     public static class Sms {
         private String twilioAccountSid = "";
         private String twilioAuthToken = "";
         private String twilioFromNumber = "";
+        private String twilioBaseUrl = "https://api.twilio.com";
+        private long connectTimeoutMs = 3000;
+        private long readTimeoutMs = 5000;
 
         public String getTwilioAccountSid() {
             return twilioAccountSid;
@@ -258,6 +288,30 @@ public class AppProperties {
 
         public void setTwilioFromNumber(String twilioFromNumber) {
             this.twilioFromNumber = twilioFromNumber;
+        }
+
+        public String getTwilioBaseUrl() {
+            return twilioBaseUrl;
+        }
+
+        public void setTwilioBaseUrl(String twilioBaseUrl) {
+            this.twilioBaseUrl = twilioBaseUrl;
+        }
+
+        public long getConnectTimeoutMs() {
+            return connectTimeoutMs;
+        }
+
+        public void setConnectTimeoutMs(long connectTimeoutMs) {
+            this.connectTimeoutMs = connectTimeoutMs;
+        }
+
+        public long getReadTimeoutMs() {
+            return readTimeoutMs;
+        }
+
+        public void setReadTimeoutMs(long readTimeoutMs) {
+            this.readTimeoutMs = readTimeoutMs;
         }
     }
 }

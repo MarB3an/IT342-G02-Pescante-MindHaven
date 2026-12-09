@@ -46,13 +46,9 @@ public class CrisisTriageService {
     );
 
     private final AppProperties appProperties;
-    private final HttpClient httpClient;
 
     public CrisisTriageService(AppProperties appProperties) {
         this.appProperties = appProperties;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
-                .build();
     }
 
     public TriageAssessment assessMessage(String rawContent) {
@@ -75,8 +71,22 @@ public class CrisisTriageService {
                     }
                     return aiResult;
                 }
+                log.error("Gemini AI triage returned unusable response; falling back to built-in clinical rules.");
+                return new TriageAssessment(
+                        heuristic.riskLevel(),
+                        heuristic.riskScore(),
+                        "CLINICAL_RULES_FALLBACK",
+                        heuristic.rationale()
+                );
             } catch (Exception ex) {
-                log.warn("Gemini AI triage unavailable ({}); using clinical rules fallback.", ex.getMessage());
+                log.error("Gemini AI triage external call failed ({}: {}); falling back to built-in clinical rules.",
+                        ex.getClass().getSimpleName(), ex.getMessage());
+                return new TriageAssessment(
+                        heuristic.riskLevel(),
+                        heuristic.riskScore(),
+                        "CLINICAL_RULES_FALLBACK",
+                        heuristic.rationale()
+                );
             }
         }
 
@@ -135,7 +145,14 @@ public class CrisisTriageService {
 
     private TriageAssessment assessWithGemini(String content, String apiKey) throws Exception {
         String model = appProperties.getTriage().getGeminiModel();
-        String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey;
+        String baseUrl = appProperties.getTriage().getGeminiBaseUrl().replaceAll("/+$", "");
+        String endpoint = baseUrl + "/v1beta/models/" + model + ":generateContent?key=" + apiKey;
+
+        long connectMs = Math.max(500, appProperties.getTriage().getConnectTimeoutMs());
+        long readMs = Math.max(500, appProperties.getTriage().getReadTimeoutMs());
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(connectMs))
+                .build();
 
         String prompt = "You are a university student mental-health crisis triage classifier. "
                 + "Classify the following anonymous peer chat message into EXACTLY ONE JSON object with keys "
@@ -152,13 +169,14 @@ public class CrisisTriageService {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(endpoint))
-                .timeout(Duration.ofSeconds(8))
+                .timeout(Duration.ofMillis(readMs))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(requestBody))
                 .build();
 
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            log.error("Gemini AI triage API returned HTTP {} (model={})", response.statusCode(), model);
             return null;
         }
 

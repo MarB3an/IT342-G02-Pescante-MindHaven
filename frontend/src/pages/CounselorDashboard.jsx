@@ -80,8 +80,8 @@ export default function CounselorDashboard() {
 
   return (
     <AppLayout
-      title="Counselor Case Management Portal"
-      subtitle="Authorized campus counselor workspace for crisis triage readiness and intervention tracking."
+      title="Counselor Support Portal"
+      subtitle="Dedicated workspace for reviewing student support alerts and offering timely, confidential care."
       navItems={navItems}
       activeTab={activeTab}
       onTabChange={setActiveTab}
@@ -93,7 +93,7 @@ export default function CounselorDashboard() {
         <>
           <div className="stats-grid">
             <div className="stat-card">
-              <div className="stat-label">Open Crisis Incidents</div>
+              <div className="stat-label">Open Support Alerts</div>
               <div
                 className="stat-value"
                 style={{
@@ -104,7 +104,7 @@ export default function CounselorDashboard() {
                 {data.summary.openCrisisIncidents ?? 0}
               </div>
               <div className="field-hint">
-                {data.summary.acuteCrisisIncidents ?? 0} Acute/Red active
+                {data.summary.acuteCrisisIncidents ?? 0} Urgent priority
               </div>
             </div>
             <div className="stat-card">
@@ -135,8 +135,8 @@ export default function CounselorDashboard() {
         <div className="card" style={{ maxWidth: '580px' }}>
           <h3>On-Call Emergency Alert Settings</h3>
           <p className="card-subtitle">
-            Configure your on-call status and E.164 mobile number for automated Acute/Red SMS
-            escalations (SRS FR-027 &amp; FR-038).
+            Set your on-call duty status and mobile number to receive urgent SMS alerts when a
+            student needs immediate assistance.
           </p>
 
           {statusMsg.text && (
@@ -152,7 +152,7 @@ export default function CounselorDashboard() {
               value={mobileNumber}
               onChange={(e) => setMobileNumber(e.target.value)}
               placeholder="+639171234567"
-              hint="Format: E.164 cellular number for urgent after-hours SMS dispatch."
+              hint="Include country code (e.g., +639171234567) for urgent after-hours SMS alerts."
             />
 
             <div className="form-group">

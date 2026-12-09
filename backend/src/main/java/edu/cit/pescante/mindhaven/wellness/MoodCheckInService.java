@@ -3,6 +3,8 @@ package edu.cit.pescante.mindhaven.wellness;
 import edu.cit.pescante.mindhaven.common.ApiException;
 import edu.cit.pescante.mindhaven.security.AuthenticatedUser;
 import edu.cit.pescante.mindhaven.user.PseudonymGenerator;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,11 +34,23 @@ public class MoodCheckInService {
     }
 
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> listMyMoodCheckIns(AuthenticatedUser currentUser) {
-        return moodCheckInRepository.findTop20ByStudentPseudonymIdOrderByCreatedAtDesc(currentUser.id())
-                .stream()
+    public Map<String, Object> listMyMoodCheckIns(AuthenticatedUser currentUser, int page, int size) {
+        Page<MoodCheckIn> checkInPage = moodCheckInRepository
+                .findByStudentPseudonymIdOrderByCreatedAtDesc(currentUser.id(), PageRequest.of(page, size));
+
+        List<Map<String, Object>> items = checkInPage.getContent().stream()
                 .map(this::toView)
                 .toList();
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("items", items);
+        response.put("page", checkInPage.getNumber());
+        response.put("size", checkInPage.getSize());
+        response.put("totalElements", checkInPage.getTotalElements());
+        response.put("totalPages", checkInPage.getTotalPages());
+        response.put("hasNext", checkInPage.hasNext());
+        response.put("hasPrevious", checkInPage.hasPrevious());
+        return response;
     }
 
     @Transactional

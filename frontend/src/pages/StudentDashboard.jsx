@@ -60,7 +60,7 @@ export default function StudentDashboard() {
       });
       setData((prev) => ({ ...prev, profile: updated }));
       updateUserState(updated);
-      setProfileStatus({ type: 'success', text: 'Pseudonymous profile updated in database.' });
+      setProfileStatus({ type: 'success', text: 'Your anonymous profile has been updated.' });
     } catch (err) {
       setProfileStatus({ type: 'error', text: extractErrorMessage(err, 'Could not update profile.') });
     } finally {
@@ -99,7 +99,7 @@ export default function StudentDashboard() {
   return (
     <AppLayout
       title="Student Peer Support Space"
-      subtitle="Protected pseudonymous environment — your real campus email is never exposed."
+      subtitle="A safe, anonymous environment — your real name and campus email are never shared."
       navItems={navItems}
       activeTab={activeTab}
       onTabChange={setActiveTab}
@@ -111,37 +111,37 @@ export default function StudentDashboard() {
         <>
           <div className="stats-grid">
             <div className="stat-card">
-              <div className="stat-label">Your Pseudonym</div>
+              <div className="stat-label">Your Display Name</div>
               <div className="stat-value" style={{ fontSize: '1.35rem' }}>
                 {avatarInfo.icon} {profile.displayName}
               </div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">Privacy Protection</div>
+              <div className="stat-label">Privacy Status</div>
               <div className="stat-value" style={{ fontSize: '1.1rem', color: 'var(--success)' }}>
-                Zero-PII Active
+                Identity Protected
               </div>
-              <div className="field-hint">{data.privacyStatus.hashingAlgorithm}</div>
+              <div className="field-hint">Email hidden from all peer rooms</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">Active Topic Rooms</div>
+              <div className="stat-label">Support Rooms</div>
               <div className="stat-value">{data.activeTopicRooms.length}</div>
-              <div className="field-hint">Real-time WebSocket peer chat active</div>
+              <div className="field-hint">Live peer conversations open now</div>
             </div>
           </div>
 
           <div className="card">
             <h3>Calm Space Quick Access</h3>
             <p className="card-subtitle">
-              Take a moment to ground yourself anytime (SRS Feature 4).
+              Take a quiet moment to breathe and ground yourself anytime.
             </p>
             <CalmToolkitPreview />
           </div>
 
           <div className="card">
-            <h3>Available Peer Support Topic Chatrooms</h3>
+            <h3>Available Peer Support Rooms</h3>
             <p className="card-subtitle">
-              Join any active room anonymously. Messages are protected by real-time crisis triage.
+              Join any topic room anonymously to share, listen, and encourage fellow students.
             </p>
             <div className="rooms-grid">
               {data.activeTopicRooms.map((room) => (
@@ -171,10 +171,10 @@ export default function StudentDashboard() {
       {!loading && data && activeTab === 'profile' && (
         <div className="two-col">
           <div className="card">
-            <h3>Customize Pseudonymous Identity (FR-006)</h3>
+            <h3>Customize Your Anonymous Profile</h3>
             <p className="card-subtitle">
-              Choose a calming pseudonym, avatar, and short anonymous bio. Real names, emails, and
-              student numbers are blocked automatically to keep you anonymous.
+              Choose a calming display name, avatar, and short bio. Real names, emails, and student
+              numbers are blocked automatically to keep you private.
             </p>
 
             {profileStatus.text && (
@@ -186,10 +186,10 @@ export default function StudentDashboard() {
             <form onSubmit={handleSaveProfile}>
               <FormInput
                 id="pseudonymHandle"
-                label="Pseudonym Handle"
+                label="Display Name"
                 value={pseudonymInput}
                 onChange={(e) => setPseudonymInput(e.target.value)}
-                hint="4-30 characters, starts with a letter, no email or numeric ID patterns."
+                hint="4-30 characters, starts with a letter, no emails or student ID numbers."
                 required
               />
 

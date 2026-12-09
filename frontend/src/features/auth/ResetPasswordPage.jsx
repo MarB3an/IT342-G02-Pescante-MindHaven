@@ -107,12 +107,12 @@ export default function ResetPasswordPage() {
           </div>
           <h1>Choose a strong new password.</h1>
           <p>
-            Once confirmed, your new password is secured with BCrypt (strength 12), this reset
-            token is permanently invalidated, and any previous sessions are signed out.
+            Once confirmed, your new password takes effect immediately, this recovery link is
+            closed, and any previous sessions are safely signed out.
           </p>
         </div>
         <div style={{ fontSize: '0.82rem', color: '#99f6e4' }}>
-          IT342-G02 · MindHaven Project Increment 2 (Profile &amp; Password Management)
+          MindHaven Campus Wellness · Account Recovery
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { getDashboardPathForRole } from '../utils/validators';
+import { formatRoleLabel, getDashboardPathForRole } from '../utils/validators';
 
 export default function UnauthorizedPage() {
   const { user, logout } = useAuth();
@@ -12,12 +12,12 @@ export default function UnauthorizedPage() {
     <div className="center-screen">
       <div className="card" style={{ maxWidth: '480px', textAlign: 'center' }}>
         <div className="badge badge-danger" style={{ marginBottom: '0.75rem' }}>
-          403 · Access Restricted
+          Access Restricted
         </div>
         <h2 style={{ margin: '0 0 0.5rem' }}>Unauthorized Page Access</h2>
         <p style={{ color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
-          Your current account role (<strong>{user?.role || 'Guest'}</strong>) does not have
-          permission to open this dashboard or invoke its endpoints.
+          Your current account (<strong>{formatRoleLabel(user?.role)}</strong>) does not have
+          permission to open this section.
         </p>
         <div className="actions-row" style={{ justifyContent: 'center' }}>
           <button
